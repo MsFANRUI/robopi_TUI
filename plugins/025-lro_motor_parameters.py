@@ -18,6 +18,7 @@ import yaml
 
 from loader.board_context import board_id
 from loader.plugin_helpers import result
+from loader.roboos_env import ROBOOS_PREFIX
 
 
 PLUGIN = {
@@ -51,6 +52,7 @@ PLUGIN = {
         },
     ],
     'requires': ['can'],
+    'capabilities': ['lro'],
     'depends_on': ['RP001'],
     'timeout_s': 3600,
     'documentation': {
@@ -66,9 +68,9 @@ ROBOT_FOLDERS = {'24 自由度 (rp1_24dof)': 'rp1_24dof', '28 自由度 (rp1)': 
 
 
 def config_roots():
-    roots = [Path('/opt/roboparty/share/roboparty_inference/robots')]
+    roots = [ROBOOS_PREFIX / 'share/roboparty_inference/robots']
     homes = [Path('/root'), *sorted(Path('/home').glob('*'))]
-    for base in dict.fromkeys([Path.cwd(), Path('/opt/roboparty'), *homes]):
+    for base in dict.fromkeys([Path.cwd(), ROBOOS_PREFIX, *homes]):
         roots.extend((base / 'roboparty_deploy/src/inference/robots',
                       base / 'src/inference/robots'))
     return roots

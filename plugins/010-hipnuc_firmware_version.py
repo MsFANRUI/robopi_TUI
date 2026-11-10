@@ -24,6 +24,7 @@ PLUGIN = {
     'safety': 'query',
     'category': 'Interfaces',
     'requires': [],
+    'capabilities': ['hipnuc'],
     'depends_on': ['RP009'],
     'timeout_s': 15,
     'documentation': {

@@ -23,6 +23,7 @@ PLUGIN = {
     'safety': 'passive',
     'category': 'Addon',
     'requires': [],
+    'capabilities': ['addon'],
     'timeout_s': 8,
     'documentation': {
         'title': 'RoboPi Addon 就绪状态',

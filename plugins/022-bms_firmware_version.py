@@ -27,6 +27,7 @@ PLUGIN = {
     'safety': 'passive',
     'category': 'BMS',
     'requires': [],
+    'capabilities': ['bms'],
     'depends_on': ['RP021'],
     'timeout_s': 15,
     'documentation': {

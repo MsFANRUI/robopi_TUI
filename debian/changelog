@@ -1,3 +1,15 @@
+robopi-tui (1.1.8) unstable; urgency=medium
+
+  * Read product capability flags from /etc/roboparty/product.json and skip
+    plugins whose hardware is disabled by the product (BMS, camera, addon,
+    HiPNUC, HPM, LRO, ADB).
+  * Make factory identity, GSUSB, HiPNUC, addon, ADB and HPM/LRO checks
+    board-aware instead of reusing RoboPi2 values on RDK X5.
+  * Add RP059 capability output and preserve capabilities in the factory
+    identity record.
+
+ -- wentywenty <2321901849@qq.com>  Fri, 06 Nov 2026 23:00:00 +0800
+
 robopi-tui (1.1.7) unstable; urgency=medium
 
   * Add RP059 product identity initialization for factory provisioning.
@@ -117,7 +129,7 @@ robopi-tui (1.0.1) unstable; urgency=medium
 robopi-tui (1.0.0) unstable; urgency=medium
 
   * Install the TUI runtime, plugins and project documentation under
-    /opt/roboparty following the RoboParty package layout.
+    ${ROBOOS_PREFIX:-/opt/roboparty} following the RoboParty package layout.
   * Provide /usr/bin/robopi-tui as a compatibility symlink.
 
  -- wentywenty <2321901849@qq.com>  Sun, 25 Oct 2026 20:10:00 +0800

@@ -13,6 +13,7 @@ import uuid
 
 from loader.board_context import board_id, normalize_board
 from loader.plugin_helpers import atomic_write, plugin_params, result
+from loader.roboos_env import ROBOOS_PREFIX
 
 PLUGIN = {
     'id': 'RP059',
@@ -59,6 +60,18 @@ PLUGIN = {
 }
 
 PRODUCT_DOF = {'rpo': 23, 'rp1': 28, 'rp1_24dof': 24, 'rpo-sim': 23, 'rp1-sim': 28}
+CAPABILITIES = ('bms', 'camera', 'addon', 'hipnuc', 'hpm', 'lro', 'adb',
+                'head', 'hand', 'lidar')
+_EMPTY = {name: False for name in CAPABILITIES}
+PRODUCT_CAPABILITIES = {
+    'rpo': dict(_EMPTY),
+    'rp1': {**_EMPTY, 'bms': True, 'camera': True, 'addon': True,
+            'hipnuc': True, 'hpm': True, 'lro': True, 'adb': True},
+    'rp1_24dof': {**_EMPTY, 'bms': True, 'camera': True, 'addon': True,
+                  'hipnuc': True, 'hpm': True, 'lro': True, 'adb': True},
+    'rpo-sim': dict(_EMPTY),
+    'rp1-sim': dict(_EMPTY),
+}
 BOARD_PRODUCTS = {
     'rdkx5': {'rpo'},
     'robopi2': {'rp1', 'rp1_24dof'},
@@ -74,7 +87,7 @@ def _factory_dir():
 
 FACTORY_DIR = _factory_dir()
 TEMPLATE = Path('/usr/share/roboparty/product-template.json')
-ROBOTS_DIR = Path('/opt/roboparty/share/roboparty_inference/robots')
+ROBOTS_DIR = ROBOOS_PREFIX / 'share/roboparty_inference/robots'
 
 
 def _board():
@@ -137,6 +150,15 @@ def probe(product, sku='', force='no', board=None, product_file=PRODUCT_FILE,
 
     clock = now or datetime.datetime.now(datetime.timezone.utc)
     template_data = _load(template) or {}
+    explicit = template_data.get('capabilities') or {}
+    if not isinstance(explicit, dict):
+        return result('error', 'Template capabilities must be an object')
+    unknown = set(explicit) - set(CAPABILITIES)
+    if unknown:
+        return result('error', 'Unknown template capabilities: ' + ', '.join(sorted(unknown)))
+    if any(type(value) is not bool for value in explicit.values()):
+        return result('error', 'Template capability values must be booleans')
+    capabilities = {**PRODUCT_CAPABILITIES[product], **explicit}
     identity = {
         **template_data,
         'schema': 1,
@@ -147,6 +169,7 @@ def probe(product, sku='', force='no', board=None, product_file=PRODUCT_FILE,
         'profile': product,
         'sku': str(sku or '').strip(),
         'dof': PRODUCT_DOF[product],
+        'capabilities': capabilities,
         'factory_id': uuid.uuid4().hex,
         'provisioned_at': clock.isoformat(),
     }
@@ -157,6 +180,7 @@ def probe(product, sku='', force='no', board=None, product_file=PRODUCT_FILE,
         'profile': product,
         'dof': PRODUCT_DOF[product],
         'sku': identity['sku'],
+        'capabilities': capabilities,
     }
     try:
         atomic_write(Path(product_file), json.dumps(selected, ensure_ascii=False, sort_keys=True) + '\n')
@@ -167,6 +191,7 @@ def probe(product, sku='', force='no', board=None, product_file=PRODUCT_FILE,
         return result('error', f'Could not write product identity: {exc}')
     return result('pass', f'Product initialized: {product} on {board}',
                   details={'generation': identity['generation'], 'factory_id': identity['factory_id'],
+                           'capabilities': capabilities,
                            'product_file': str(product_file),
                            'factory_file': str(Path(factory_dir) / 'product.json') if factory_dir else None})
 

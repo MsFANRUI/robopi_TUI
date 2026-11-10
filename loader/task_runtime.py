@@ -16,6 +16,8 @@ import tempfile
 import time
 import uuid
 
+from loader.roboos_env import ROBOOS_PREFIX
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from loader import acceptance
@@ -250,7 +252,7 @@ def start(action, request_id, root=JOB_ROOT, launch=subprocess.run):
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc', 'tests'))
         changelog = ROOT / 'debian' / 'changelog'
         if not changelog.is_file():
-            changelog = Path('/opt/roboparty/share/doc/robopi-tui/changelog')
+            changelog = ROBOOS_PREFIX / 'share/doc/robopi-tui/changelog'
         if changelog.is_file():
             (runtime / 'debian').mkdir()
             shutil.copy2(changelog, runtime / 'debian' / 'changelog')

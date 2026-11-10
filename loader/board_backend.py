@@ -12,9 +12,10 @@ import time
 from loader.board_packages import FOCUS_PACKAGES, refresh_target_indexes
 from loader import board_snapshot
 from loader import board_log_cleanup
+from loader.roboos_env import ROBOOS_PREFIX
 
-FIRMWARE_DIR = Path('/opt/roboparty/lib/firmware')
-FLASHER = Path('/opt/roboparty/bin/flash_hpm.sh')
+FIRMWARE_DIR = ROBOOS_PREFIX / 'lib/firmware'
+FLASHER = ROBOOS_PREFIX / 'bin/flash_hpm.sh'
 NORMAL = ('1209', '2323')
 BOOT = ('34b7', '0008')
 EXPECTED_CAN = {'can0', 'can1', 'can2', 'can3'}

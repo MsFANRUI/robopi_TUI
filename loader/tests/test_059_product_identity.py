@@ -27,10 +27,13 @@ class ProductIdentityTests(unittest.TestCase):
             selected = json.loads(product_file.read_text())
             self.assertEqual(selected['product'], 'rpo')
             self.assertEqual(selected['dof'], 23)
+            self.assertFalse(selected['capabilities']['bms'])
+            self.assertFalse(selected['capabilities']['camera'])
             identity = json.loads((factory / 'product.json').read_text())
             self.assertTrue(identity['provisioned'])
             self.assertEqual(identity['generation'], 1)
             self.assertEqual(identity['board'], 'rdkx5')
+            self.assertFalse(identity['capabilities']['bms'])
 
     def test_rejects_board_product_mismatch(self):
         with tempfile.TemporaryDirectory() as temp:

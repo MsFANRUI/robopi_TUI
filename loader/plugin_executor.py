@@ -29,6 +29,7 @@ from loader.board_snapshot import identity as board_identity
 from loader.plugin_catalog import (CLIENTS, PLUGIN_DIR, SCHEMA_VERSION, available,
                                    catalog, execution_order, has_capability, load_plugins)
 from loader.package_version import package_version
+from loader import product_profile
 from loader.task_runtime import JobError, control_lock
 
 logger = logging.getLogger(__name__)
@@ -198,6 +199,7 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
         if field['type'] == 'secret' and field['name'] in parameters:
             parameters[field['name']] = '[redacted]'
     runnable, missing = available(plugin, checker)
+    product_disabled = product_profile.disabled(plugin)
     status = 'skip'
     exit_code = None
     value = None
@@ -207,6 +209,8 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
     logs = [{'timestamp': started, 'source': 'runner', 'message': 'Test scheduled'}]
     if plugin['lifecycle'] == 'deprecated':
         message = 'Deprecated test is not executable'
+    elif product_disabled:
+        message = 'Product does not include capability: ' + ', '.join(product_disabled)
     elif blocked:
         message = 'Blocked by dependencies: ' + ', '.join(blocked)
     elif plugin['safety'] == 'active' and not allow_active:
@@ -342,7 +346,7 @@ def write_acceptance(report, report_path):
     for item in report.get('results') or []:
         plugin = item.get('plugin') or {}
         criteria = {key: plugin.get(key) for key in
-                    ('id', 'version', 'documentation', 'requires')}
+                    ('id', 'version', 'documentation', 'requires', 'capabilities')}
         results.append({
             'id': item.get('id'), 'result': item.get('result'),
             'message': item.get('message'),

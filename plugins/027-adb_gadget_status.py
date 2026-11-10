@@ -24,6 +24,7 @@ PLUGIN = {
     'category': 'Interfaces',
     'safety': 'passive',
     'requires': ['udc'],
+    'capabilities': ['adb'],
     'timeout_s': 5,
     'documentation': {
         'title': 'ADB gadget 状态',

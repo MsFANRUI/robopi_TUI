@@ -740,6 +740,19 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(marker.exists())
             self.assertFalse(RUNNER['catalog'](plugins, lambda name: False)['tests'][0]['available'])
 
+    def test_product_disabled_plugin_is_skipped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            marker = directory / 'executed'
+            plugins = fixture_plugin(directory, f'open({str(marker)!r}, "w").close()\n')
+            plugins[0]['capabilities'] = ['bms']
+            with patch('loader.product_profile.disabled', return_value=['bms']):
+                report = RUNNER['run_suite'](plugins, directory=directory)
+            self.assertEqual(report['results'][0]['status'], 'skip')
+            self.assertIn('Product does not include capability: bms',
+                          report['results'][0]['message'])
+            self.assertFalse(marker.exists())
+
     def test_active_plugin_requires_explicit_selection(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)

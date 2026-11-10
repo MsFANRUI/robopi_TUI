@@ -1,4 +1,34 @@
 #!/usr/bin/make -f
+
+INSTALL_PREFIX ?= /opt/roboparty
+
 %:
 	dh $@
+
+override_dh_install:
+	dh_install
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/bin
+	install -m 0755 TUI/robopi-tui debian/robopi-tui$(INSTALL_PREFIX)/bin/robopi-tui
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui
+	install -m 0644 TUI/plugin_test_menu.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/loader
+	install -m 0644 loader/*.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/loader/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/plugins
+	install -m 0644 plugins/*.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/plugins/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/scripts
+	install -m 0644 scripts/*.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/scripts/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/loader/examples
+	install -m 0644 loader/examples/*.py debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/loader/examples/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/scripts
+	install -m 0644 scripts/README.md debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/scripts/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/plugins
+	install -m 0644 plugins/README.md plugins/STATUS.md debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/plugins/
+	install -d debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/docs
+	install -m 0644 docs/*.md debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/docs/
+	install -m 0644 debian/changelog debian/robopi-tui$(INSTALL_PREFIX)/share/doc/robopi-tui/changelog
+
+override_dh_link:
+	dh_link
+	install -d debian/robopi-tui/usr/bin
+	ln -sf $(INSTALL_PREFIX)/bin/robopi-tui debian/robopi-tui/usr/bin/robopi-tui
 

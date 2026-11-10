@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 
+from loader import product_profile
+
 
 SCHEMA_VERSION = 3
 PLUGIN_DIR = Path(__file__).resolve().parent.parent / 'plugins'
@@ -20,7 +22,7 @@ PLUGIN_FILENAME = re.compile(r'([0-9]{3})-[a-z][a-z0-9_]*\.py\Z')
 PLUGIN_FIELDS = (
     'id', 'station', 'clients', 'author', 'name', 'documentation', 'version', 'lifecycle', 'kind',
     'generic', 'category', 'batch', 'confirm', 'inputs', 'safety', 'requires',
-    'depends_on', 'timeout_s',
+    'capabilities', 'depends_on', 'timeout_s',
 )
 
 
@@ -179,6 +181,12 @@ def load_plugins(directory=PLUGIN_DIR, overrides=None):
         requires = metadata.get('requires', [])
         if not isinstance(requires, list) or any(not isinstance(x, str) for x in requires):
             raise ValueError(f'Invalid capability list: {plugin_id}')
+        capabilities = metadata.get('capabilities', [])
+        if (not isinstance(capabilities, list)
+                or any(not isinstance(x, str) or x not in product_profile.CAPABILITIES
+                       for x in capabilities)
+                or len(capabilities) != len(set(capabilities))):
+            raise ValueError(f'Invalid product capability list: {plugin_id}')
         depends_on = metadata.get('depends_on', [])
         if (not isinstance(depends_on, list) or any(not isinstance(x, str)
                                                    or not ID_PATTERN.fullmatch(x)
@@ -189,7 +197,8 @@ def load_plugins(directory=PLUGIN_DIR, overrides=None):
         maximum = 3600 if safety == 'active' else 30
         if type(timeout) is not int or not 1 <= timeout <= maximum:
             raise ValueError(f'Plugin timeout must be 1..{maximum} seconds: {plugin_id}')
-        plugins.append({**metadata, 'requires': requires, 'depends_on': depends_on,
+        plugins.append({**metadata, 'requires': requires, 'capabilities': capabilities,
+                        'depends_on': depends_on,
                         'timeout_s': timeout, 'kind': kind, 'generic': generic,
                         'category': category, 'batch': batch, 'confirm': confirm,
                         'inputs': inputs, '_script': script.name})
@@ -232,6 +241,7 @@ def execution_order(plugins, selected='all'):
 
 def available(plugin, checker=has_capability):
     missing = [name for name in plugin['requires'] if not checker(name)]
+    missing += [f'product:{name}' for name in product_profile.disabled(plugin)]
     return not missing, missing
 
 
@@ -246,6 +256,7 @@ def catalog(plugins, checker=has_capability, client=None, include_all=False):
                       'station': plugin['station'], 'clients': plugin['clients'],
                       'author': plugin['author'],
                       'version': plugin['version'], 'safety': plugin['safety'],
+                      'capabilities': plugin['capabilities'],
                       'lifecycle': plugin['lifecycle'],
                       'kind': plugin.get('kind', 'test'),
                       'generic': plugin.get('generic', False),

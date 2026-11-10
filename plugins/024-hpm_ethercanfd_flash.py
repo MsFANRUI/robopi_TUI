@@ -22,6 +22,7 @@ PLUGIN = {
     'category': 'Interfaces',
     'confirm': 'Erase and write HPM flash using the packaged EtherCANFD image?',
     'requires': [],
+    'capabilities': ['hpm'],
     'depends_on': ['RP001'],
     'timeout_s': 3300,
     'documentation': {

@@ -53,19 +53,20 @@ jobs:
         test ! -e package-root
         mkdir package-root
         dpkg-deb -x "$deb" package-root
-        test -x package-root/opt/roboparty/bin/robopi-tui
+        PREFIX=${ROBOOS_PREFIX:-/opt/roboparty}
+        test -x "package-root$PREFIX/bin/robopi-tui"
         test -L package-root/usr/bin/robopi-tui
-        test -f package-root/opt/roboparty/lib/robopi-tui/loader/plugin_executor.py
-        test -f package-root/opt/roboparty/lib/robopi-tui/plugins/001-board_temperature.py
-        test -f package-root/opt/roboparty/share/doc/robopi-tui/changelog
-        test -f package-root/opt/roboparty/share/doc/robopi-tui/plugins/README.md
+        test -f "package-root$PREFIX/lib/robopi-tui/loader/plugin_executor.py"
+        test -f "package-root$PREFIX/lib/robopi-tui/plugins/001-board_temperature.py"
+        test -f "package-root$PREFIX/share/doc/robopi-tui/changelog"
+        test -f "package-root$PREFIX/share/doc/robopi-tui/plugins/README.md"
         test ! -e package-root/usr/sbin/robopi-tui
         test ! -d package-root/usr/lib/robopi-tui
         test "$(dpkg-deb -f "$deb" Architecture)" = "all"
-        package-root/opt/roboparty/bin/robopi-tui --version
+        "package-root$PREFIX/bin/robopi-tui" --version
         # Non-arm64 hosts must expose only generic plugins.
         RP_TUI_GENERIC=1 python3 \
-          package-root/opt/roboparty/lib/robopi-tui/loader/plugin_executor.py \
+          "package-root$PREFIX/lib/robopi-tui/loader/plugin_executor.py" \
           --list --no-save > generic.json
         python3 - <<'PY'
         import json

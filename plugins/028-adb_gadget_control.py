@@ -22,6 +22,7 @@ PLUGIN = {
     'lifecycle': 'testing',
     'kind': 'action',
     'category': 'Interfaces',
+    'capabilities': ['adb'],
     'batch': False,
     'safety': 'active',
     'confirm': 'This may disconnect the current ADB connection. Continue?',
