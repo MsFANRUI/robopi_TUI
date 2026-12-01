@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+/loader/tests/
 debian/.debhelper/
 debian/*.debhelper
 debian/*.debhelper.log

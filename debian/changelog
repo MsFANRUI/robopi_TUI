@@ -1,3 +1,14 @@
+robopi-tui (1.1.6) unstable; urgency=medium
+
+  * Correct RP014 to test RoboPi2 HPM reset on GPIO4_B5 using hpm_reset,
+    with low assertion and high release instead of the legacy USB hub path.
+  * Verify HPM disconnect, USB identity and gs_usb can0-can3 recovery per
+    cycle; support 1-100 cycles and retain failed-cycle diagnostics.
+  * Hold the shared control lock, pause the HPM reset monitor, and restore
+    reset and monitor state on completion, errors and cancellation.
+
+ -- MsFANRUI <3157422574@qq.com>  Mon, 09 Nov 2026 16:40:00 +0800
+
 robopi-tui (1.1.5) unstable; urgency=medium
 
   * Accept packaged ethercanfd-linux-usb firmware names alongside legacy

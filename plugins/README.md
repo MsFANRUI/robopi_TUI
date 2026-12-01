@@ -99,7 +99,7 @@ class MachineIdTests(unittest.TestCase):
         self.assertEqual(probe(path)['status'], 'fail')
 ```
 
-其他插件的断言与隔离方式可参考 [test_runner.py](../loader/tests/test_runner.py)。
+回归测试源码保留在本地 `loader/tests/`，不纳入 Git 跟踪，也不随 Debian 包分发；本地已有测试时可参考 `test_runner.py` 的断言与隔离方式。
 
 有输入项时，给 `PLUGIN['inputs']` 增加字段，在入口使用 `plugin_params()` 读取执行器传来的 JSON，传给 `probe()`；完整实例见 [026-network_ping.py](026-network_ping.py)。例如 `inputs` 声明 `name='interface'` 后，入口可写 `print(json.dumps(probe(**plugin_params()), ensure_ascii=False))`。执行器会先按 `inputs` 校验类型、选项与正则；插件仍须校验实际资源是否存在。含 `secret` 的参数只允许 `--params-stdin`。不需要输入时直接调用 `probe()`，不要调用要求参数的 `plugin_params()`。
 
@@ -154,6 +154,7 @@ class MachineIdTests(unittest.TestCase):
 ```bash
 python3 loader/plugin_validator.py
 python3 loader/plugin_validator.py --directory loader/examples
+# 本地保留 loader/tests/ 时运行回归测试
 python3 -m unittest discover -s loader/tests -v
 python3 loader/generate_plugin_status.py --write
 python3 loader/generate_plugin_status.py --check
