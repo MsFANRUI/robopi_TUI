@@ -16,10 +16,13 @@ import tempfile
 import time
 import uuid
 
-from loader.roboos_env import ROBOOS_PREFIX
+
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+
+from loader.roboos_env import ROBOOS_PREFIX
+
 from loader import acceptance
 from loader import board_backend as backend
 from loader import task_catalog as catalog

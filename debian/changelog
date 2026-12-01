@@ -1,3 +1,9 @@
+robopi-tui (1.1.8+rp014.2) unstable; urgency=medium
+
+  * Fix search path
+ -- MsFANRUI <3157422574@qq.com>  Tue, 01 Dec 2026 20:26:00 +0800
+
+
 robopi-tui (1.1.8+rp014.1) unstable; urgency=medium
 
   * Merge upstream 1.1.8 while retaining the local RP014 HPM reset test.
