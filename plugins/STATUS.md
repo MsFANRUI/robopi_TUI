@@ -22,7 +22,7 @@
 | RP011 | 1.0 | USB | USB 设备清单 | testing | test / passive | TUI+C# | 是 | 是 | 无 | 记录 USB 设备和枚举速率，结果待人工复核。 |
 | RP012 | 1.0 | USB | USB 3.0 扩展坞 | testing | test / passive | TUI+C# | 否 | 是 | 无 | 外部 Hub 的设备类或接口类为 `09`，速率至少 5000 Mb/s。 |
 | RP013 | 1.2 | USB | GSUSB USB-CAN 接口 | testing | test / passive | TUI+C# | 否 | 是 | 无 | 任一 USB 设备绑定 `gs_usb` 且出现 CAN 网络接口；不绑定具体 VID/PID，不验证 CAN 通信。 |
-| RP014 | 1.0 | USB | USB Hub 复位压力测试 | testing | test / active | TUI | 否 | 是 | RP012 | 100 次复位后身份恢复、无新增内核错误且每轮成功；会短暂断开 USB。 |
+| RP014 | 2.0 | USB | HPM 复位与 USB 恢复压力测试 | testing | test / active | TUI | 否 | 否 | RP013 | 仅 RoboPi2；默认 100 次 GPIO4_B5 低电平复位、高电平释放，每轮 HPM 必须断开并恢复原 USB 身份及 gs_usb 的 can0-can3 UP，无新增内核严重错误；不验证 CAN 收发或电机通信。 |
 | RP015 | 1.0 | Interfaces | GPIO 引脚快照 | testing | test / passive | TUI+C# | 否 | 是 | 无 | 记录 GPIO 状态，结果待人工复核。 |
 | RP016 | 1.0 | Addon | 灯板就绪状态 | testing | test / passive | TUI+C# | 否 | 是 | 无 | WS2812 字符设备与工具齐备仍待人工复核，需要目视确认。 |
 | RP017 | 1.1 | Addon | RoboPi Addon 就绪状态 | testing | test / passive | TUI+C# | 否 | 是 | 无 | `robopi-addon`、WS2812 设备/工具、`gpiochip0` 和 `gpiochip1` 均存在。 |
