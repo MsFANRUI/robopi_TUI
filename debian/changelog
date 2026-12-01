@@ -1,5 +1,6 @@
-robopi-tui (1.1.6) unstable; urgency=medium
+robopi-tui (1.1.8+rp014.1) unstable; urgency=medium
 
+  * Merge upstream 1.1.8 while retaining the local RP014 HPM reset test.
   * Correct RP014 to test RoboPi2 HPM reset on GPIO4_B5 using hpm_reset,
     with low assertion and high release instead of the legacy USB hub path.
   * Verify HPM disconnect, USB identity and gs_usb can0-can3 recovery per
@@ -7,7 +8,39 @@ robopi-tui (1.1.6) unstable; urgency=medium
   * Hold the shared control lock, pause the HPM reset monitor, and restore
     reset and monitor state on completion, errors and cancellation.
 
- -- MsFANRUI <3157422574@qq.com>  Mon, 09 Nov 2026 16:40:00 +0800
+ -- MsFANRUI <3157422574@qq.com>  Tue, 01 Dec 2026 20:26:00 +0800
+
+robopi-tui (1.1.8) unstable; urgency=medium
+
+  * Read product capability flags from /etc/roboparty/product.json and skip
+    plugins whose hardware is disabled by the product (BMS, camera, addon,
+    HiPNUC, HPM, LRO, ADB).
+  * Make factory identity, GSUSB, HiPNUC, addon, ADB and HPM/LRO checks
+    board-aware instead of reusing RoboPi2 values on RDK X5.
+  * Add RP059 capability output and preserve capabilities in the factory
+    identity record.
+
+ -- wentywenty <2321901849@qq.com>  Fri, 06 Nov 2026 23:00:00 +0800
+
+robopi-tui (1.1.7) unstable; urgency=medium
+
+  * Add RP059 product identity initialization for factory provisioning.
+  * Write /etc/roboparty/product.json and /boot/config/product.json with
+    a one-time factory_id; require force to replace an existing identity.
+  * Do not pull the RK3588-only robopi-addon automatically.
+
+ -- wentywenty <2321901849@qq.com>  Fri, 06 Nov 2026 20:00:00 +0800
+
+robopi-tui (1.1.6) unstable; urgency=medium
+
+  * Take the shared /dev/shm/roboparty-control.lock for all active (write)
+    plugins, not only apt-upgrade/hpm-flash/pipeline.
+  * Honor ROBOPARTY_CONTROL_LOCK_HELD from a parent process while still
+    rejecting nested same-process acquisitions.
+  * Add RP058 to read the whole-machine software SN from
+    /etc/roboparty/robot-sn and derive a non-secret key identifier.
+
+ -- MsFANRUI <3157422574@qq.com>  Thu, 05 Nov 2026 21:30:00 +0800
 
 robopi-tui (1.1.5) unstable; urgency=medium
 
@@ -108,7 +141,7 @@ robopi-tui (1.0.1) unstable; urgency=medium
 robopi-tui (1.0.0) unstable; urgency=medium
 
   * Install the TUI runtime, plugins and project documentation under
-    /opt/roboparty following the RoboParty package layout.
+    ${ROBOOS_PREFIX:-/opt/roboparty} following the RoboParty package layout.
   * Provide /usr/bin/robopi-tui as a compatibility symlink.
 
  -- wentywenty <2321901849@qq.com>  Sun, 25 Oct 2026 20:10:00 +0800

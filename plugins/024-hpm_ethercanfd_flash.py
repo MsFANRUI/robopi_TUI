@@ -6,10 +6,13 @@
 
 import json
 
+from loader.board_context import board_id
+from loader.plugin_helpers import result
+
 
 PLUGIN = {
     'id': 'RP024',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'Flash HPM EtherCANFD',
@@ -19,6 +22,7 @@ PLUGIN = {
     'category': 'Interfaces',
     'confirm': 'Erase and write HPM flash using the packaged EtherCANFD image?',
     'requires': [],
+    'capabilities': ['hpm'],
     'depends_on': ['RP001'],
     'timeout_s': 3300,
     'documentation': {
@@ -28,7 +32,10 @@ PLUGIN = {
 }
 
 
-def probe():
+def probe(board=None):
+    board = board_id()[0] if board is None else board
+    if board != 'robopi2':
+        return result('skip', 'HPM EtherCANFD flashing is only enabled on RoboPi2')
     from loader.task_runtime import run_for_tui
     return run_for_tui('hpm-flash')
 

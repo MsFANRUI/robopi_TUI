@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from loader.board_packages import query_packages
+from loader.roboos_env import ROBOOS_PREFIX
 
 REQUEST = {'board': {'normalUsb': {'vid': '1209', 'pid': '2323'},
                      'bootUsb': {'vid': '34b7', 'pid': '0008'},
@@ -168,15 +169,15 @@ def rules():
 
 def firmware():
     files = []
-    for path in sorted(Path('/opt/roboparty/lib/firmware').glob('ethercanfd*.bin')):
+    for path in sorted((ROBOOS_PREFIX / 'lib/firmware').glob('ethercanfd*.bin')):
         if path.is_symlink() or path.stat().st_size > 64 * 1024 * 1024:
             files.append(dict(path=str(path), error='Symlink or firmware exceeds 64 MiB'))
             continue
         files.append(dict(path=str(path), bytes=path.stat().st_size,
                           sha256=hashlib.sha256(path.read_bytes()).hexdigest(), error=None))
-    owner = execute(['dpkg-query', '-S', '/opt/roboparty/bin/flash_hpm.sh'])
+    owner = execute(['dpkg-query', '-S', str(ROBOOS_PREFIX / 'bin/flash_hpm.sh')])
     return dict(files=files, scriptOwner=owner['stdout'].strip(), ownerError=owner['stderr'].strip(),
-                scriptPresent=Path('/opt/roboparty/bin/flash_hpm.sh').is_file())
+                scriptPresent=(ROBOOS_PREFIX / 'bin/flash_hpm.sh').is_file())
 
 
 def packages():

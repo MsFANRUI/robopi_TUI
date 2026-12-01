@@ -13,7 +13,7 @@
 
 ## 新增插件：可运行示例
 
-先确认编号未占用。当前最后一项是 `RP056`，可从 [057-example.py](../loader/examples/057-example.py) 复制为 `plugins/057-machine_id.py`；后续若已有 `RP057`，就改用下一个空号，并同步修改文件名与 `PLUGIN['id']`。新文件会被加载器自动发现，不用修改 TUI 菜单、加载器注册表或 Debian 安装清单。以下完整示例只读 `/etc/machine-id`，验证它是否为 32 位小写十六进制；它**不**证明设备 ID 唯一，判据中应明确这一边界。
+先确认编号未占用。`RP057` 保留给 machine-id 示例，`RP058` 已用于整机软件 SN；新增项从 `RP060` 起。可从 [057-example.py](../loader/examples/057-example.py) 复制并改成下一个空号，同时修改文件名与 `PLUGIN['id']`。新文件会被加载器自动发现，不用修改 TUI 菜单、加载器注册表或 Debian 安装清单。以下完整示例只读 `/etc/machine-id`，验证它是否为 32 位小写十六进制；它**不**证明设备 ID 唯一，判据中应明确这一边界。
 
 ```python
 #!/usr/bin/env python3
@@ -126,6 +126,7 @@ class MachineIdTests(unittest.TestCase):
 | `safety` | 必填，`passive`（只读观察）、`query`（定向只读请求）或 `active`（改变状态）；主动项只能指定编号运行。 |
 | `confirm` | 确认提示字符串，默认空；主动项应写明影响和恢复条件。 |
 | `requires` | 能力数组，默认 `[]`；支持 `thermal`、`network`、`usb`、`can`、`udc`、`drm`、`gpio`、`serial`、`apt`，缺少能力时跳过。 |
+| `capabilities` | 产品能力数组，默认 `[]`；支持 `bms`、`camera`、`addon`、`hipnuc`、`hpm`、`lro`、`adb`、`head`、`hand`、`lidar`。`/etc/roboparty/product.json` 明确为 `false` 时跳过；未声明的能力仍按插件自身动态检测。 |
 | `depends_on` | `RPnnn` 数组，默认 `[]`；不能成环；前置项只有 `pass` 才放行，且须支持本项的全部客户端。 |
 | `timeout_s` | 正整数秒，默认 10；`active` 最多 3600，其他最多 30。 |
 | `inputs` | 输入字段数组，默认 `[]`；TUI 根据它生成表单，执行器再次校验参数。 |
@@ -167,4 +168,4 @@ python3 loader/plugin_executor.py --list --no-save
 
 `sudo robopi-tui` 的 **Plugin metadata** 菜单可查看和修改字段；实现位于 `loader/plugin_metadata.py`，修改直接写回插件 `.py` 文件，经全部插件校验后保存。软件包升级可能覆盖板端修改，需将长期变更同步到源码。`official` 只在板端及工装验收后人工设置，单次 `pass` 不会自动晋级。
 
-执行器对每项记录开始、结束时间，并将完整 `PLUGIN` 字段快照（秘密输入默认值脱敏）、独立插件版本、脱敏参数、退出码、`details` 和带时间戳的 stdout/stderr/调度日志一并写入 `results[]`。正常返回 `error` 的插件也应在 `details` 中写清失败阶段和原始错误信息，执行器不会清空这些明细。安装后执行器位于 `/opt/roboparty/lib/robopi-tui/loader/plugin_executor.py`；报告默认存入 `/var/lib/robopi-tui/reports/<时间>_<run_id>.json`，调用索引在 `calls/` 子目录；`--no-save` 只关闭执行器归档。`lifecycle` 是插件验收状态，`status` 是单次运行结果，两者独立。目录与报告的 `schema_version` 为 3；调用方必须检查整体 `outcome` 和每项 `result`，不能只看进程退出码。
+执行器对每项记录开始、结束时间，并将完整 `PLUGIN` 字段快照（秘密输入默认值脱敏）、独立插件版本、脱敏参数、退出码、`details` 和带时间戳的 stdout/stderr/调度日志一并写入 `results[]`。正常返回 `error` 的插件也应在 `details` 中写清失败阶段和原始错误信息，执行器不会清空这些明细。安装后执行器位于 `${ROBOOS_PREFIX:-/opt/roboparty}/lib/robopi-tui/loader/plugin_executor.py`；报告默认存入 `/var/lib/robopi-tui/reports/<时间>_<run_id>.json`，调用索引在 `calls/` 子目录；`--no-save` 只关闭执行器归档。`lifecycle` 是插件验收状态，`status` 是单次运行结果，两者独立。目录与报告的 `schema_version` 为 3；调用方必须检查整体 `outcome` 和每项 `result`，不能只看进程退出码。

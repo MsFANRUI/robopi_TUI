@@ -26,6 +26,7 @@ PLUGIN = {
     'category': 'BMS',
     'confirm': 'Restart bms.service and check recent live BMS data?',
     'requires': [],
+    'capabilities': ['bms'],
     'depends_on': ['RP020'],
     'timeout_s': 60,
     'documentation': {

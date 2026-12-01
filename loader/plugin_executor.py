@@ -5,6 +5,7 @@
 """Schedule package-owned plugins and emit versioned JSON reports."""
 
 import argparse
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
@@ -28,6 +29,8 @@ from loader.board_snapshot import identity as board_identity
 from loader.plugin_catalog import (CLIENTS, PLUGIN_DIR, SCHEMA_VERSION, available,
                                    catalog, execution_order, has_capability, load_plugins)
 from loader.package_version import package_version
+from loader import product_profile
+from loader.task_runtime import JobError, control_lock
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +178,14 @@ def redact(value, secrets):
     return value
 
 
+@contextmanager
+def _write_lock(timeout=2.0):
+    """Take the shared control lock for active (write) plugins."""
+    with control_lock(timeout=timeout):
+        yield
+
+
+
 def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_active=False,
                blocked=None, addon_mode=None, params=None):
     started = now()
@@ -188,6 +199,7 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
         if field['type'] == 'secret' and field['name'] in parameters:
             parameters[field['name']] = '[redacted]'
     runnable, missing = available(plugin, checker)
+    product_disabled = product_profile.disabled(plugin)
     status = 'skip'
     exit_code = None
     value = None
@@ -197,6 +209,8 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
     logs = [{'timestamp': started, 'source': 'runner', 'message': 'Test scheduled'}]
     if plugin['lifecycle'] == 'deprecated':
         message = 'Deprecated test is not executable'
+    elif product_disabled:
+        message = 'Product does not include capability: ' + ', '.join(product_disabled)
     elif blocked:
         message = 'Blocked by dependencies: ' + ', '.join(blocked)
     elif plugin['safety'] == 'active' and not allow_active:
@@ -214,7 +228,11 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
                     input_data = encoded
                 else:
                     command.extend(['--params', encoded])
-            process = execute_plugin(command, plugin['timeout_s'], input_data)
+            if plugin['safety'] == 'active':
+                with _write_lock():
+                    process = execute_plugin(command, plugin['timeout_s'], input_data)
+            else:
+                process = execute_plugin(command, plugin['timeout_s'], input_data)
             exit_code = process.returncode
             captured_at = now()
             if process.stdout:
@@ -248,7 +266,7 @@ def run_plugin(plugin, directory=PLUGIN_DIR, checker=has_capability, allow_activ
                     logs.append({'timestamp': captured_at, 'source': source,
                                  'message': output.decode(errors='replace')
                                  if isinstance(output, bytes) else output})
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
+        except (OSError, ValueError, json.JSONDecodeError, JobError) as exc:
             status, message = 'error', str(exc)
             value, unit, details = None, None, {}
         if status == 'error':
@@ -328,7 +346,7 @@ def write_acceptance(report, report_path):
     for item in report.get('results') or []:
         plugin = item.get('plugin') or {}
         criteria = {key: plugin.get(key) for key in
-                    ('id', 'version', 'documentation', 'requires')}
+                    ('id', 'version', 'documentation', 'requires', 'capabilities')}
         results.append({
             'id': item.get('id'), 'result': item.get('result'),
             'message': item.get('message'),

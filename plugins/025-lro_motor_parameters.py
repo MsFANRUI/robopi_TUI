@@ -16,12 +16,14 @@ import uuid
 
 import yaml
 
+from loader.board_context import board_id
 from loader.plugin_helpers import result
+from loader.roboos_env import ROBOOS_PREFIX
 
 
 PLUGIN = {
     'id': 'RP025',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'Deploy LRO motor parameters on can0-can3',
@@ -50,6 +52,7 @@ PLUGIN = {
         },
     ],
     'requires': ['can'],
+    'capabilities': ['lro'],
     'depends_on': ['RP001'],
     'timeout_s': 3600,
     'documentation': {
@@ -65,9 +68,9 @@ ROBOT_FOLDERS = {'24 自由度 (rp1_24dof)': 'rp1_24dof', '28 自由度 (rp1)': 
 
 
 def config_roots():
-    roots = [Path('/opt/roboparty/share/roboparty_inference/robots')]
+    roots = [ROBOOS_PREFIX / 'share/roboparty_inference/robots']
     homes = [Path('/root'), *sorted(Path('/home').glob('*'))]
-    for base in dict.fromkeys([Path.cwd(), Path('/opt/roboparty'), *homes]):
+    for base in dict.fromkeys([Path.cwd(), ROBOOS_PREFIX, *homes]):
         roots.extend((base / 'roboparty_deploy/src/inference/robots',
                       base / 'src/inference/robots'))
     return roots
@@ -144,8 +147,12 @@ def deployment_lock():
 
 def probe(config=None, script=SCRIPT, journal_dir=JOURNAL_DIR, run=subprocess.run,
           check=check_link, which=shutil.which, is_root=None, robot='自定义路径', roots=None,
-          lock=deployment_lock):
+          lock=deployment_lock, board=None):
+    board = board_id()[0] if board is None else board
     details = {'config': str(config) if config else None, 'power_cycle_required': False}
+    if board != 'robopi2':
+        return result('skip', 'LRO parameter deployment on can0-can3 is only enabled on RoboPi2',
+                      details=details)
     try:
         if not (os.geteuid() == 0 if is_root is None else is_root()):
             raise ValueError('Run sudo robopi-tui to write motor parameters')

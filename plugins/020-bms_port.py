@@ -22,6 +22,7 @@ PLUGIN = {
     'safety': 'passive',
     'category': 'BMS',
     'requires': [],
+    'capabilities': ['bms'],
     'timeout_s': 5,
     'documentation': {
         'title': 'BMS 端口就绪',

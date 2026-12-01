@@ -22,6 +22,7 @@ PLUGIN = {
     'safety': 'passive',
     'category': 'Interfaces',
     'requires': [],
+    'capabilities': ['hipnuc'],
     'timeout_s': 5,
     'documentation': {
         'title': 'HiPNUC udev 规则',

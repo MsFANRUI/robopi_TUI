@@ -35,6 +35,7 @@ PLUGIN = {
         },
     ],
     'requires': [],
+    'capabilities': ['addon'],
     'depends_on': ['RP017'],
     'timeout_s': 20,
     'documentation': {

@@ -24,6 +24,8 @@ from typing import Callable, Optional
 
 import yaml
 
+from loader.roboos_env import ROBOOS_PREFIX
+
 SETTLE_SECONDS = 0.8
 CAN_EFF_MASK = 0x1FFFFFFF
 
@@ -65,8 +67,8 @@ def error_name(motor_type: str, code: int) -> str:
 def config_path(explicit: Optional[str] = None) -> Path:
     candidates = [explicit, os.environ.get("RP_ROBOT_CONFIG", "")]
     candidates += [
-        "/opt/roboparty/share/roboparty_inference/robots/rpo/robot.yaml",
-        "/opt/roboparty/share/roboparty_inference/robots/rp1/robot.yaml",
+        str(ROBOOS_PREFIX / "share/roboparty_inference/robots/rpo/robot.yaml"),
+        str(ROBOOS_PREFIX / "share/roboparty_inference/robots/rp1/robot.yaml"),
     ]
     for value in candidates:
         if value and Path(value).is_file():
@@ -122,7 +124,7 @@ def _motors_py():
         import motors_py
         return motors_py
     except ImportError:
-        site = (Path("/opt/roboparty/lib")
+        site = (ROBOOS_PREFIX / "lib"
                 / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages")
         if site.is_dir():
             sys.path.insert(0, str(site))

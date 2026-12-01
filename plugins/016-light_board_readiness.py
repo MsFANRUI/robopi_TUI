@@ -22,6 +22,7 @@ PLUGIN = {
     'safety': 'passive',
     'category': 'Addon',
     'requires': [],
+    'capabilities': ['addon'],
     'timeout_s': 5,
     'documentation': {
         'title': '灯板就绪状态',

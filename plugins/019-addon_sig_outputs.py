@@ -25,6 +25,7 @@ PLUGIN = {
     'category': 'Addon',
     'confirm': 'Confirm SIG is GPIO voltage, not 5 V, before testing both outputs.',
     'requires': ['gpio'],
+    'capabilities': ['addon'],
     'timeout_s': 25,
     'documentation': {
         'title': 'Addon SIG 双输出测试',
