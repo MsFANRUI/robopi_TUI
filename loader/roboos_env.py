@@ -8,9 +8,10 @@ from pathlib import Path
 
 
 def _default_prefix() -> Path:
-    for parent in Path(__file__).resolve().parents:
-        if (parent / "lib" / "robopi-tui").is_dir():
-            return parent
+    root = Path(__file__).resolve().parent.parent
+    # Only infer from the module's own install layout, not an ancestor's state directory.
+    if root.name == "robopi-tui" and root.parent.name == "lib":
+        return root.parent.parent
     return Path("/opt/roboparty")
 
 
