@@ -9,6 +9,7 @@ import re
 import subprocess
 import time
 
+from loader import apt_prepare
 from loader.board_packages import FOCUS_PACKAGES, refresh_target_indexes
 from loader import board_snapshot
 from loader import board_log_cleanup
@@ -23,7 +24,7 @@ EXPECTED_CAN = {'can0', 'can1', 'can2', 'can3'}
 # RP_TUI_SERVER=rp_server when it invokes the TUI JSON-RPC backend.
 SERVER_NAME = os.environ.get('RP_TUI_SERVER') or 'robopi-tui'
 APT_OPTIONS = ['-y', '--no-remove', '-o', 'DPkg::Lock::Timeout=120',
-               '-o', 'Dpkg::Options::=--force-confold']
+               '-o', 'Dpkg::Options::=--force-confnew']
 
 
 def now():
@@ -169,7 +170,12 @@ def refresh_indexes(emit, run=command):
 
 
 def upgrade(emit, run=command):
+    if apt_prepare.ensure_kernel_pin():
+        emit('apt-kernel-pin', '已写入 Armbian 内核/设备树屏蔽规则')
+    if apt_prepare.ensure_ros2_tuna_mirror():
+        emit('apt-ros2-mirror', '已切换 ROS2 软件源为清华镜像')
     refreshed = refresh_indexes(emit, run)
+    apt_prepare.ensure_kernel_aligned(emit, run, APT_OPTIONS)
     emit('apt-upgrade', '升级板卡全部可升级软件包；TUI 更新结束后会重新读取新版接口')
     output = checked(['apt-get', *APT_OPTIONS, '--with-new-pkgs', 'upgrade'], 3600, run)
     emit('apt-upgrade', output[-10000:] or '软件升级命令完成')
