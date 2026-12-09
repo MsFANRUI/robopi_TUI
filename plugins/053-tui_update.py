@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 
+from loader.apt_prepare import ensure_kernel_pin, ensure_ros2_tuna_mirror
 from loader.plugin_helpers import result
 
 PLUGIN = {
@@ -36,7 +37,13 @@ PLUGIN = {
 def probe(run=subprocess.run):
     if os.geteuid() != 0:
         return result('fail', 'Root privileges required')
-    for command in (['apt-get', 'update'], ['apt-get', '-y', 'install', 'robopi-tui']):
+    ensure_kernel_pin()
+    ensure_ros2_tuna_mirror()
+    for command in (
+        ['apt-get', 'update'],
+        ['apt-get', '-y', '-o', 'DPkg::Lock::Timeout=120',
+         '-o', 'Dpkg::Options::=--force-confold', 'install', 'robopi-tui'],
+    ):
         try:
             completed = run(command, capture_output=True, text=True,
                             timeout=600, check=False,

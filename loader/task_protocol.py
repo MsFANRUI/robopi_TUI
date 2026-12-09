@@ -70,6 +70,8 @@ def dispatch(request):
     except catalog.UnsupportedTask as exc:
         return error(request_id, -32004, exc.code, str(exc))
     except runtime.JobError as exc:
+
+        
         return error(request_id, -32010, exc.code, str(exc))
     except PermissionError as exc:
         return error(request_id, -32003, 'PERMISSION_DENIED', str(exc))
