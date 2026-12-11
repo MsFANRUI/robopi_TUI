@@ -11,7 +11,7 @@ from loader.software_sn import SN_PATH, derive_key_id, read_sn, validate_sn
 
 PLUGIN = {
     'id': 'RP058',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Whole-machine software SN',

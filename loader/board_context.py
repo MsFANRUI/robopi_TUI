@@ -5,6 +5,8 @@ from pathlib import Path
 import re
 
 BOARD_RELEASE = Path('/etc/armbian-release')
+ARMBIAN_IMAGE_RELEASE = Path('/etc/armbian-image-release')
+NV_TEGRA_RELEASE = Path('/etc/nv_tegra_release')
 MODEL = Path('/proc/device-tree/model')
 NET = Path('/sys/class/net')
 
@@ -19,11 +21,38 @@ def _text(path):
 def normalize_board(value):
     """Normalize board names such as ``rdk-x5`` and ``RDK X5`` to one id."""
     compact = re.sub(r'[^a-z0-9]+', '', str(value).lower())
-    aliases = {'rdkx5': 'rdkx5', 'robopi2': 'robopi2', 'opi5pro': 'opi5pro'}
-    return aliases.get(compact, compact)
+    aliases = {
+        'rdkx5': 'rdkx5',
+        'robopi2': 'robopi2',
+        'opi5pro': 'opi5pro',
+        'jetson': 'jetson',
+        'jetsonorinnx': 'jetson',
+        'jetsonorinnano': 'jetson',
+        'jetsonagxorin': 'jetson',
+        'tegra': 'jetson',
+    }
+    if compact in aliases:
+        return aliases[compact]
+    if 'jetson' in compact or 'tegra' in compact:
+        return 'jetson'
+    return compact
 
 
-def board_id(board_release=BOARD_RELEASE, model=MODEL):
+def board_model(model=MODEL):
+    """Return the raw device-tree model string, or empty string if unavailable."""
+    return _text(model)
+
+
+def image_family(armbian_release=ARMBIAN_IMAGE_RELEASE, tegra_release=NV_TEGRA_RELEASE):
+    """Identify the OS image family: ``jetson``, ``armbian``, or ``generic``."""
+    if Path(tegra_release).is_file():
+        return 'jetson'
+    if Path(armbian_release).is_file():
+        return 'armbian'
+    return 'generic'
+
+
+def board_id(board_release=BOARD_RELEASE, model=MODEL, tegra_release=NV_TEGRA_RELEASE):
     """Return ``(normalized_id, source)`` for the running board."""
     for line in _text(board_release).splitlines():
         key, separator, raw = line.partition('=')
@@ -38,6 +67,10 @@ def board_id(board_release=BOARD_RELEASE, model=MODEL):
         return 'robopi2', 'device-tree'
     if 'OPI5' in text or 'ORANGE PI 5' in text:
         return 'opi5pro', 'device-tree'
+    if 'JETSON' in text or 'TEGRA' in text:
+        return 'jetson', 'device-tree'
+    if Path(tegra_release).is_file():
+        return 'jetson', 'nv-tegra-release'
     return normalize_board(text), 'device-tree'
 
 

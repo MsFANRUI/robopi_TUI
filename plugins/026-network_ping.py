@@ -14,7 +14,7 @@ from loader.plugin_helpers import plugin_params, result
 
 PLUGIN = {
     'id': 'RP026',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Network reachability',

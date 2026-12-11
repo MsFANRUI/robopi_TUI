@@ -13,7 +13,7 @@ from loader.plugin_helpers import result
 
 PLUGIN = {
     'id': 'RP034',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Board serial number',

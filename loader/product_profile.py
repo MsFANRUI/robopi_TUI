@@ -19,9 +19,10 @@ PRODUCT_CAPABILITIES = {
                   'hipnuc': True, 'hpm': True, 'lro': True, 'adb': True},
     'rpo-sim': dict(_EMPTY),
     'rp1-sim': dict(_EMPTY),
+    'jetson': {**_EMPTY, 'adb': True},
 }
 AUTO_BOARD_PRODUCT = {'rdkx5': 'rpo', 'robopi2': 'rp1', 'opi5pro': 'rp1',
-                      'x86_64': 'rpo-sim'}
+                      'jetson': 'jetson', 'x86_64': 'rpo-sim'}
 
 
 def _read(path):

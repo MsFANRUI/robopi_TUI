@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import shutil
 
-from loader import product_profile
+from loader import board_context, product_profile
 
 
 SCHEMA_VERSION = 3
@@ -49,6 +49,14 @@ def has_capability(name):
                                    'ttyACM[0-9]*') for path in Path('/dev').glob(pattern))
     if name == 'apt':
         return shutil.which('apt-get') is not None
+    if name == 'jetson':
+        return Path('/etc/nv_tegra_release').is_file() or Path('/dev/nvhost-gpu').exists()
+    if name == 'pcie':
+        return Path('/sys/bus/pci/devices').is_dir()
+    if name == 'rtc':
+        return any(Path('/sys/class/rtc').glob('rtc*'))
+    if name == 'systemd':
+        return shutil.which('systemctl') is not None
     return False
 
 
@@ -239,18 +247,22 @@ def execution_order(plugins, selected='all'):
     return ordered
 
 
-def available(plugin, checker=has_capability):
+def available(plugin, checker=has_capability, board=None):
     missing = [name for name in plugin['requires'] if not checker(name)]
+    if not plugin.get('generic', False):
+        current_board = board_context.board_id()[0] if board is None else board
+        if current_board and current_board not in plugin.get('station', []):
+            missing.append(f'station:{current_board}')
     missing += [f'product:{name}' for name in product_profile.disabled(plugin)]
     return not missing, missing
 
 
-def catalog(plugins, checker=has_capability, client=None, include_all=False):
+def catalog(plugins, checker=has_capability, client=None, include_all=False, board=None):
     tests = []
     for plugin in execution_order(plugins):
         if client and client not in plugin['clients'] and not include_all:
             continue
-        runnable, missing = available(plugin, checker)
+        runnable, missing = available(plugin, checker, board=board)
         tests.append({'id': plugin['id'], 'name': plugin['name'],
                       'documentation': plugin['documentation'],
                       'station': plugin['station'], 'clients': plugin['clients'],

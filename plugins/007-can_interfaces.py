@@ -14,7 +14,7 @@ from loader.plugin_helpers import read_text, result
 
 PLUGIN = {
     'id': 'RP007',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'CAN interface inventory',

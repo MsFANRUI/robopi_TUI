@@ -10,7 +10,7 @@ from pathlib import Path
 
 PLUGIN = {
     'id': 'RP001',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Board temperature',

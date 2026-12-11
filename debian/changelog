@@ -1,3 +1,29 @@
+robopi-tui (1.1.11) unstable; urgency=medium
+
+  * Add unified `jetson` board/platform recognition and image_family() in
+    loader/board_context.py, loader/product_profile.py, and
+    loader/plugin_catalog.py (`jetson`, `pcie`, `rtc`, `systemd` capabilities).
+  * Refine RP002 (Jetson L4T /etc/nv_tegra_release + /etc/roboos/env support),
+    RP003 (driver, link speed, IPv4), RP012 (SuperSpeed peripheral reporting),
+    and RP033 (Jetson nv-load-display-modules.service root-cause diagnosis).
+  * Add read-only diagnostic plugins RP060-RP067: systemd failed services,
+    PCIe devices and driver binding, Jetson GPU/CUDA/TensorRT, RTC clock and
+    battery retention, Wi-Fi diagnostics, Bluetooth controller diagnostics,
+    Jetson CAN pinmux read-only check, and system resource snapshot.
+  * Enforce station matching for non-generic plugins in loader/plugin_catalog.py,
+    define explicit Jetson capability defaults (adb=True; bms/addon/hipnuc/hpm/lro=False)
+    in loader/product_profile.py, tag RP014 with capabilities=['hpm'], and align
+    station metadata across Jetson-applicable plugins.
+  * Remove deadlocking RP007 dependency from RP056 so motor error snapshots execute
+    when CAN interfaces are present.
+  * Move RP062 CUDA kernel binary cache from shared /tmp to private 0700
+    /var/cache/robopi-tui/gpu (with ephemeral fallback) and disable bytecode writes
+    in TUI/executor subprocesses to avoid world-writable __pycache__ under adb shell.
+  * Update unit tests for the 66-plugin catalog, RP014 v2.0 API, Jetson filtering,
+    RP056 dependency, and RP062 cache security.
+
+ -- MsFANRUI <3157422574@qq.com>  Fri, 11 Dec 2026 13:37:00 +0800
+
 robopi-tui (1.1.10) unstable; urgency=medium
 
   * Relax report and acceptance directory permission checks from 0700/0600 to

@@ -23,7 +23,7 @@ DEFAULT_ROOT = Path('/var/lib/robopi-tui/acceptance')
 def _safe(value, fallback: str) -> str:
     text = re.sub(r'[^A-Za-z0-9_.-]+', '_', str(value or '')).strip('._-')
     return (text or fallback)[:128]
-
+                                                                                                                                                                                                                                                                                                                                                                                                      
 
 def identity_key(identity: dict | None) -> str:
     identity = identity or {}

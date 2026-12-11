@@ -17,7 +17,7 @@ from loader.roboos_env import ROBOOS_PREFIX
 
 PLUGIN = {
     'id': 'RP059',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'Product identity initialization',

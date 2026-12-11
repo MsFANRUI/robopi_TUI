@@ -13,7 +13,7 @@ from loader.plugin_helpers import atomic_write, plugin_params, read_text, result
 
 PLUGIN = {
     'id': 'RP054',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'Read-only root overlay',
