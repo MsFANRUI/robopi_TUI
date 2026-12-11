@@ -9,6 +9,12 @@ from pathlib import Path
 import re
 import socket
 import subprocess
+import sys
+
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+from result_formatter import format_raw_json, format_report
 
 
 SOURCE_EXECUTOR = Path(__file__).resolve().parent.parent / 'loader' / 'plugin_executor.py'
@@ -41,7 +47,8 @@ def load_catalog(runner=EXECUTOR, save=None, develop=False):
         raise ValueError('Invalid plugin catalog') from exc
 
 
-def plugin_tests_menu(ui, runner=EXECUTOR, selected=None, category=None, develop=False):
+def plugin_tests_menu(ui, runner=EXECUTOR, selected=None, category=None, develop=False,
+                      allow_testing=False):
     if not runner.is_file():
         ui.message('Tests', f'Test runner not installed: {runner}')
         return
@@ -54,7 +61,8 @@ def plugin_tests_menu(ui, runner=EXECUTOR, selected=None, category=None, develop
         if category:
             tests = [test for test in tests if test.get('category', '板端测试') == category]
         if not develop:
-            tests = [test for test in tests if test['lifecycle'] == 'official']
+            allowed_lifecycles = {'official', 'testing'} if allow_testing else {'official'}
+            tests = [test for test in tests if test['lifecycle'] in allowed_lifecycles]
         if not tests:
             ui.message('Tests', 'No tests installed.')
             return
@@ -146,9 +154,13 @@ def plugin_tests_menu(ui, runner=EXECUTOR, selected=None, category=None, develop
                 if selected:
                     return
                 continue
+        if hasattr(ui, 'infobox'):
+            label = f"{chosen['id']} {chosen['name']}" if chosen else 'all eligible checks'
+            ui.infobox('Running', f'Running {label}...\nPlease wait.')
+        save_flag = [] if getattr(os, 'geteuid', lambda: 0)() == 0 else ['--no-save']
         rc, payload, error = command(['python3', str(runner), '--env', 'tui',
                                       '--client-id', socket.gethostname(), '--run', choice,
-                                      *extra], timeout=None, input_data=input_data)
+                                      *save_flag, *extra], timeout=None, input_data=input_data)
         if rc:
             ui.message('Tests', error or 'Test run failed.')
             if selected:
@@ -156,36 +168,20 @@ def plugin_tests_menu(ui, runner=EXECUTOR, selected=None, category=None, develop
             continue
         try:
             report = json.loads(payload)
-            rows = [f"Run: {report['run_id']}", f"Outcome: {report['outcome']}", '']
-            if error.startswith('Saved report: '):
-                rows.insert(2, error)
-            for item in report['results']:
-                value = (f"{item['value']} {item['unit'] or ''}"
-                         if item['value'] is not None else '')
-                station = ', '.join(item['station'])
-                rows.append(f"[{item['id']}] {item['name']} ({station}): "
-                            f"{item['result']} {value}".strip())
-                if item.get('author'):
-                    rows.append(f"  Author: {item['author']}")
-                rows.append(f"  Plugin version: {item['plugin_version']}")
-                rows.append(f"  Lifecycle: {item['lifecycle']}")
-                if item.get('plugin'):
-                    rows.append('  Plugin fields:')
-                    rows.append(json.dumps(item['plugin'], ensure_ascii=False, indent=2))
-                if item.get('parameters'):
-                    rows.append('  Parameters: '
-                                + json.dumps(item['parameters'], ensure_ascii=False))
-                if item.get('exit_code') is not None:
-                    rows.append(f"  Exit code: {item['exit_code']}")
-                if item.get('started_at') and item.get('finished_at'):
-                    rows.append(f"  {item['started_at']} -> {item['finished_at']}")
-                rows.append(f"  {item['message']}")
-                if item.get('details'):
-                    rows.append(json.dumps(item['details'], ensure_ascii=False, indent=2))
-                for log in item.get('logs', []):
-                    rows.append(f"  [{log['timestamp']}] {log['source']}: {log['message']}")
-                rows.append('')
-            ui.output('Test results', '\n'.join(rows))
+            if not isinstance(report, dict) or 'results' not in report or 'outcome' not in report:
+                raise ValueError('Invalid test report')
+            saved_path = None
+            for line in error.splitlines():
+                if line.startswith('Saved report: '):
+                    saved_path = line.split('Saved report: ', 1)[1].strip()
+                    break
+            width = ui.content_width() if hasattr(ui, 'content_width') else 82
+            formatted = format_report(report, saved_path=saved_path, width=width)
+            raw_json = format_raw_json(report)
+            if hasattr(ui, 'output_with_raw'):
+                ui.output_with_raw('Test results', formatted, raw_json)
+            else:
+                ui.output('Test results', formatted)
         except (ValueError, KeyError, TypeError):
             ui.message('Tests', 'Invalid test report.')
         if selected:

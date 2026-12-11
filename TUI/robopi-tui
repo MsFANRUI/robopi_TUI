@@ -31,6 +31,16 @@ APP_TITLE = f'RoboPi TUI {PACKAGE_VERSION}'
 
 
 class UI:
+    def _dims(self, max_h=22, max_w=90, min_h=10, min_w=50, margin_h=4, margin_w=4):
+        term = shutil.get_terminal_size((80, 24))
+        height = max(min_h, min(max_h, term.lines - margin_h))
+        width = max(min_w, min(max_w, term.columns - margin_w))
+        return height, width
+
+    def content_width(self):
+        _, width = self._dims(max_h=28, max_w=110, min_h=14, min_w=60)
+        return max(50, width - 6)
+
     def dialog(self, *args, capture=False):
         argv = ['dialog', '--clear', '--backtitle', APP_TITLE, *args]
         if capture:
@@ -40,32 +50,70 @@ class UI:
         return subprocess.run(argv, check=False).returncode == 0
 
     def menu(self, title, items, prompt='Select an action'):
+        height, width = self._dims(max_h=22, max_w=88, min_h=12, min_w=60)
+        menu_height = max(4, height - 8)
         argv = [entry for item in items for entry in item]
-        return self.dialog('--title', title, '--menu', prompt, '20', '84', '12',
+        return self.dialog('--title', title, '--menu', prompt,
+                           str(height), str(width), str(menu_height),
                            *argv, capture=True)
 
     def input(self, title, prompt, initial=''):
-        return self.dialog('--title', title, '--inputbox', prompt, '11', '76',
-                           initial, capture=True)
+        height, width = self._dims(max_h=12, max_w=76, min_h=9, min_w=50)
+        return self.dialog('--title', title, '--inputbox', prompt,
+                           str(height), str(width), initial, capture=True)
 
     def yes(self, title, prompt):
-        return self.dialog('--title', title, '--yesno', prompt, '12', '76')
+        height, width = self._dims(max_h=14, max_w=76, min_h=9, min_w=50)
+        return self.dialog('--title', title, '--yesno', prompt,
+                           str(height), str(width))
 
     def message(self, title, body):
-        self.dialog('--title', title, '--msgbox', body, '17', '80')
+        height, width = self._dims(max_h=18, max_w=80, min_h=9, min_w=50)
+        self.dialog('--title', title, '--msgbox', body, str(height), str(width))
+
+    def infobox(self, title, body):
+        height, width = self._dims(max_h=9, max_w=72, min_h=6, min_w=44)
+        subprocess.run(['dialog', '--backtitle', APP_TITLE, '--title', title,
+                        '--infobox', body, str(height), str(width)], check=False)
 
     def output(self, title, body):
+        height, width = self._dims(max_h=28, max_w=110, min_h=14, min_w=60)
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8') as tmp:
             tmp.write(body + '\n')
             tmp.flush()
-            self.dialog('--title', title, '--textbox', tmp.name, '23', '90')
+            self.dialog('--title', title, '--textbox', tmp.name,
+                        str(height), str(width))
+
+    def output_with_raw(self, title, formatted_body, raw_body):
+        show_raw = False
+        while True:
+            height, width = self._dims(max_h=28, max_w=110, min_h=14, min_w=60)
+            body = raw_body if show_raw else formatted_body
+            view_title = f'{title} (Raw JSON)' if show_raw else title
+            toggle_label = 'Summary' if show_raw else 'Raw JSON'
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8') as tmp:
+                tmp.write(body if body.endswith('\n') else body + '\n')
+                tmp.flush()
+                rc = subprocess.run(
+                    ['dialog', '--clear', '--backtitle', APP_TITLE,
+                     '--title', view_title,
+                     '--exit-label', 'Close',
+                     '--extra-button', '--extra-label', toggle_label,
+                     '--textbox', tmp.name, str(height), str(width)],
+                    check=False,
+                ).returncode
+            if rc == 3:
+                show_raw = not show_raw
+                continue
+            return
 
     def edit(self, title, content):
+        height, width = self._dims(max_h=28, max_w=100, min_h=14, min_w=60)
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8') as tmp:
             tmp.write(content + '\n')
             tmp.flush()
-            return self.dialog('--title', title, '--editbox', tmp.name, '23', '90',
-                               capture=True)
+            return self.dialog('--title', title, '--editbox', tmp.name,
+                               str(height), str(width), capture=True)
 
 
 def main_menu(ui):
@@ -76,15 +124,23 @@ def main_menu(ui):
         except ValueError as exc:
             ui.message('Plugins', str(exc))
             return
+        testing_fallback = False
         if not develop:
-            tests = [test for test in tests if test['lifecycle'] == 'official']
+            official = [test for test in tests if test['lifecycle'] == 'official']
+            if official:
+                tests = official
+            else:
+                tests = [test for test in tests if test['lifecycle'] == 'testing']
+                testing_fallback = bool(tests)
         categories = list(dict.fromkeys(test.get('category', '板端测试') for test in tests))
+        prompt = ('No official plugins yet — showing testing plugins'
+                  if testing_fallback else 'Select a board function')
         choice = ui.menu(APP_TITLE, [('mode', f"Developer mode: {'on' if develop else 'off'}"),
                                         *([('all', 'All plugins')] if develop else []),
                                         *[(str(index), category)
                                           for index, category in enumerate(categories)],
                                         ('manager', 'Plugin metadata')],
-                         'Select a board function')
+                         prompt)
         if choice is None:
             return
         if choice == 'mode':
@@ -93,8 +149,9 @@ def main_menu(ui):
         if choice == 'manager':
             manage_plugins(ui)
             continue
+        kwargs = {'allow_testing': True} if testing_fallback else {}
         plugin_tests_menu(ui, category=None if choice == 'all'
-                          else categories[int(choice)], develop=develop)
+                          else categories[int(choice)], develop=develop, **kwargs)
 
 
 def main():

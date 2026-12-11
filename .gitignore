@@ -18,3 +18,4 @@ debian/tmp/
 
 # Local tests (not part of the package)
 /tests/
+CLAUDE.md
