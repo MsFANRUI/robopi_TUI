@@ -33,10 +33,21 @@ def identity_key(identity: dict | None) -> str:
     return 'machine-' + _safe(identity.get('machineId'), 'unknown')
 
 
+def _ensure_safe_dir(directory: Path):
+    directory.mkdir(mode=0o755, parents=True, exist_ok=True)
+    if directory.is_symlink():
+        raise OSError('acceptance directory must not be a symlink')
+    st = directory.stat()
+    if st.st_mode & 0o022:
+        euid = getattr(os, 'geteuid', lambda: None)()
+        if euid in (0, st.st_uid):
+            os.chmod(directory, (st.st_mode & 0o777) & ~0o022)
+        else:
+            raise OSError('acceptance directory must not be group/world writable')
+
+
 def _atomic_write(path: Path, data: dict):
-    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if path.parent.is_symlink() or path.parent.stat().st_mode & 0o077:
-        raise OSError('acceptance directory must be private')
+    _ensure_safe_dir(path.parent)
     name = None
     try:
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
@@ -45,7 +56,7 @@ def _atomic_write(path: Path, data: dict):
             json.dump(data, stream, ensure_ascii=False)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(name, 0o600)
+        os.chmod(name, 0o644)
         os.replace(name, path)
     finally:
         if name and os.path.exists(name):
@@ -55,6 +66,7 @@ def _atomic_write(path: Path, data: dict):
 def write(root, kind: str, identifier: str, identity: dict | None, payload: dict,
           timestamp: str | None = None):
     stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).isoformat()
+    _ensure_safe_dir(Path(root))
     directory = Path(root) / identity_key(identity)
     compact = _safe(stamp.replace(':', '').replace('-', '').replace('+', '_'), 'time')
     target = directory / (compact + '_' + _safe(identifier, 'record') + '.json')

@@ -1,3 +1,17 @@
+robopi-tui (1.1.10) unstable; urgency=medium
+
+  * Relax report and acceptance directory permission checks from 0700/0600 to
+    prevent group/world write (0755/0644), auto-tighten over-permissive owned
+    directories, make --list call logging best-effort, and pass --no-save for
+    non-root --run calls in the TUI.
+  * Add TUI/result_formatter.py to render human-readable summaries and aligned
+    tables for plugin results, with a Raw JSON toggle button in dialog output.
+  * Improve TUI usability: dynamic terminal sizing for dialog boxes, running
+    progress infobox, and automatic fallback to testing plugins when no
+    official plugins exist.
+
+ -- MsFANRUI <3157422574@qq.com>  Fri, 11 Dec 2026 11:31:00 +0800
+
 robopi-tui (1.1.9) unstable; urgency=medium
 
   * Add loader/apt_prepare.py to pin Armbian rockchip64 kernel packages in

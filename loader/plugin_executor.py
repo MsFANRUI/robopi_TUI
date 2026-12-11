@@ -372,10 +372,21 @@ def write_acceptance(report, report_path):
                             report.get('finished_at'))
 
 
+def _ensure_report_dir(directory):
+    directory.mkdir(mode=0o755, parents=True, exist_ok=True)
+    if directory.is_symlink():
+        raise OSError(f'Report directory must not be a symlink: {directory}')
+    st = directory.stat()
+    if st.st_mode & 0o022:
+        euid = getattr(os, 'geteuid', lambda: None)()
+        if euid in (0, st.st_uid):
+            os.chmod(directory, (st.st_mode & 0o777) & ~0o022)
+        else:
+            raise OSError(f'Report directory must not be group/world writable: {directory}')
+
+
 def save_report(report, directory=REPORT_DIR):
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if directory.is_symlink() or directory.stat().st_mode & 0o077:
-        raise OSError(f'Report directory is not private: {directory}')
+    _ensure_report_dir(directory)
     name = report['started_at'].replace(':', '').replace('-', '')[:15] + '_' + report['run_id'] + '.json'
     target = directory / name
     temp_name = None
@@ -383,7 +394,7 @@ def save_report(report, directory=REPORT_DIR):
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory,
                                          prefix='.report-', delete=False) as stream:
             temp_name = stream.name
-            os.fchmod(stream.fileno(), 0o600)
+            os.fchmod(stream.fileno(), 0o644)
             json.dump(report, stream, ensure_ascii=False, indent=2)
             stream.write('\n')
             stream.flush()
@@ -458,7 +469,10 @@ def main(argv=None):
             params = None
         if args.list:
             if not args.no_save:
-                save_report(call_record('list', args.env, args.client_id), REPORT_DIR / 'calls')
+                try:
+                    save_report(call_record('list', args.env, args.client_id), REPORT_DIR / 'calls')
+                except OSError as exc:
+                    logger.warning('list call record skipped: %s', exc)
             listed = plugins
             if generic_host() and not args.include_all:
                 listed = generic_plugins(plugins)

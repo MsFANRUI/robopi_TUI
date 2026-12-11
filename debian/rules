@@ -10,7 +10,7 @@ override_dh_install:
 	install -d debian/robopi-tui$(INSTALL_PREFIX)/bin
 	install -m 0755 TUI/robopi-tui debian/robopi-tui$(INSTALL_PREFIX)/bin/robopi-tui
 	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui
-	install -m 0644 TUI/plugin_test_menu.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/
+	install -m 0644 TUI/plugin_test_menu.py TUI/result_formatter.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/
 	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/loader
 	install -m 0644 loader/*.py debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/loader/
 	install -d debian/robopi-tui$(INSTALL_PREFIX)/lib/robopi-tui/plugins
