@@ -12,18 +12,18 @@ from loader.plugin_helpers import result
 
 PLUGIN = {
     'id': 'RP056',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Motor error snapshot',
-    'version': '1.0',
+    'version': '1.1',
     'lifecycle': 'testing',
     'generic': False,
     'safety': 'query',
     'category': 'Motor',
     'batch': False,
     'requires': ['can'],
-    'depends_on': ['RP007'],
+    'depends_on': [],
     'timeout_s': 15,
     'documentation': {
         'title': '电机错误快照',

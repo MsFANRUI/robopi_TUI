@@ -26,6 +26,7 @@ def command(args, timeout=10, input_data=None):
     try:
         completed = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
                                    input=input_data,
+                                   env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1'},
                                    check=False)
         return completed.returncode, completed.stdout.strip(), completed.stderr.strip()
     except (OSError, subprocess.TimeoutExpired) as exc:

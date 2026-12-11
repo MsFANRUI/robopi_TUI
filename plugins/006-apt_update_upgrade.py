@@ -9,7 +9,7 @@ import json
 
 PLUGIN = {
     'id': 'RP006',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'APT update and upgrade',

@@ -23,6 +23,7 @@ import tempfile
 import time
 import uuid
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from loader import acceptance
 from loader.board_snapshot import identity as board_identity
@@ -76,8 +77,9 @@ def execute_plugin(command, timeout, input_data=None):
     process = subprocess.Popen(command, stdin=subprocess.PIPE if input_data is not None else None,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                text=True, start_new_session=True,
-                               env={**os.environ, 'PYTHONPATH': os.pathsep.join(filter(
-                                   None, (str(PLUGIN_DIR.parent), os.environ.get('PYTHONPATH'))))})
+                               env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1',
+                                    'PYTHONPATH': os.pathsep.join(filter(
+                                        None, (str(PLUGIN_DIR.parent), os.environ.get('PYTHONPATH'))))})
 
     def stop():
         try:

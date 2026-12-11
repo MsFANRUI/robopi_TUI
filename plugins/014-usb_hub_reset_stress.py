@@ -38,6 +38,7 @@ PLUGIN = {
          'minimum': 1, 'maximum': 100, 'default': 100, 'required': True},
     ],
     'requires': ['usb'],
+    'capabilities': ['hpm'],
     'depends_on': ['RP013'],
     'timeout_s': 3600,
     'documentation': {

@@ -12,7 +12,7 @@ from loader.plugin_helpers import plugin_params, read_text, result
 
 PLUGIN = {
     'id': 'RP040',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'CPU frequency policy',

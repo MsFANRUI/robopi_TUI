@@ -13,7 +13,7 @@ from loader.plugin_helpers import atomic_write, plugin_params, result
 
 PLUGIN = {
     'id': 'RP048',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui'],
     'author': 'wentywenty',
     'name': 'IPv4 link-local fallback',

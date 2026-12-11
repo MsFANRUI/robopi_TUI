@@ -11,17 +11,18 @@ import re
 import shlex
 import uuid
 
-from loader.board_context import board_id, normalize_board
+from loader.board_context import (NV_TEGRA_RELEASE, board_id, board_model,
+                                  normalize_board)
 from loader.plugin_helpers import result
 
 
 PLUGIN = {
     'id': 'RP002',
-    'station': ['robopi2', 'rdkx5', 'opi5pro'],
+    'station': ['robopi2', 'rdkx5', 'opi5pro', 'jetson'],
     'clients': ['tui', 'csharp'],
     'author': 'wentywenty',
     'name': 'Factory image identity',
-    'version': '1.1',
+    'version': '1.2',
     'lifecycle': 'testing',
     'safety': 'passive',
     'category': 'System',
@@ -29,13 +30,14 @@ PLUGIN = {
     'timeout_s': 5,
     'documentation': {
         'title': '镜像出厂身份',
-        'criterion': '动态核对 `/etc/armbian-image-release`：BOARD 与实板一致、VENDOR 为 roboparty-os、VERSION=REVISION、KERNEL_TARGET 含当前内核变体、commit/UUID 合法；若存在 `/etc/roboparty/factory-image.json` 则逐字段对照。',
+        'criterion': 'Armbian 镜像动态核对 `/etc/armbian-image-release`；Jetson 镜像核对 `/etc/nv_tegra_release`、`/etc/roboos/env` 与设备树型号。',
     },
 }
 
 
 RELEASE = Path('/etc/armbian-image-release')
 BOARD_RELEASE = Path('/etc/armbian-release')
+ROBOOS_ENV = Path('/etc/roboos/env')
 MODEL = Path('/proc/device-tree/model')
 APPROVED = Path('/etc/roboparty/factory-image.json')
 REQUIRED = ('BOARD', 'VENDOR', 'VERSION', 'REVISION', 'KERNEL_TARGET',
@@ -86,8 +88,72 @@ def load_manifest(path, board):
     return data
 
 
+def _parse_tegra_release(path):
+    raw = Path(path).read_text(encoding='utf-8', errors='replace')
+    info = {'raw': raw.strip()}
+    for line in raw.splitlines():
+        line = line.strip()
+        if line.startswith('# R'):
+            m = re.search(r'#\s*(R\d+)\s*\(([^)]+)\)', line)
+            if m:
+                info['l4t_release'] = m.group(1)
+            for key in ('REVISION', 'GCID', 'BOARD', 'EABI', 'DATE'):
+                km = re.search(rf'{key}:\s*([^,]+)', line)
+                if km:
+                    info[key.lower()] = km.group(1).strip()
+        elif line.startswith('# KERNEL_VARIANT:'):
+            info['kernel_variant'] = line.split(':', 1)[1].strip()
+        elif '=' in line and not line.startswith('#'):
+            k, _, v = line.partition('=')
+            info[k.strip().lower()] = v.strip()
+    return info
+
+
+def _probe_jetson(tegra_release, roboos_env, model, uname):
+    tegra = _parse_tegra_release(tegra_release)
+    env = {}
+    if Path(roboos_env).is_file():
+        try:
+            env = read_fields(roboos_env)
+        except (OSError, ValueError):
+            env = {}
+    dt_model = board_model(model)
+    checks = [
+        {'check': 'l4t_release', 'expected': 'present',
+         'actual': tegra.get('l4t_release', ''), 'ok': bool(tegra.get('l4t_release'))},
+        {'check': 'revision', 'expected': 'present',
+         'actual': tegra.get('revision', ''), 'ok': bool(tegra.get('revision'))},
+        {'check': 'model', 'expected': 'present',
+         'actual': dt_model, 'ok': bool(dt_model)},
+    ]
+    mismatches = {c['check']: {'expected': c['expected'], 'actual': c['actual']}
+                  for c in checks if not c['ok']}
+    l4t_tag = f"{tegra.get('l4t_release', '')}.{tegra.get('revision', '')}".strip('.')
+    details = {
+        'image_family': 'jetson',
+        'board': 'jetson',
+        'model': dt_model,
+        'l4t_release': tegra.get('l4t_release', ''),
+        'l4t_revision': tegra.get('revision', ''),
+        'gcid': tegra.get('gcid', ''),
+        'build_date': tegra.get('date', ''),
+        'kernel_variant': tegra.get('kernel_variant', ''),
+        'kernel': uname().release,
+        'roboos_env': env,
+        'checks': checks,
+        'mismatches': mismatches,
+    }
+    return result('fail' if mismatches else 'pass',
+                  f'Jetson L4T {l4t_tag} ({dt_model})' if not mismatches
+                  else 'Jetson image identity incomplete',
+                  details=details)
+
+
 def probe(release=RELEASE, board_release=BOARD_RELEASE, model=MODEL,
-          manifest=APPROVED, uname=os.uname):
+          manifest=APPROVED, uname=os.uname,
+          tegra_release=NV_TEGRA_RELEASE, roboos_env=ROBOOS_ENV):
+    if not Path(release).is_file() and Path(release) == RELEASE and Path(tegra_release).is_file():
+        return _probe_jetson(tegra_release, roboos_env, model, uname)
     try:
         snapshot = read_fields(release)
     except OSError as exc:
@@ -124,7 +190,9 @@ def probe(release=RELEASE, board_release=BOARD_RELEASE, model=MODEL,
         if not mismatches:
             check('BOARD', board, normalize_board(snapshot['BOARD']),
                   normalize_board(snapshot['BOARD']) == board)
-            check('VENDOR', 'roboparty-os', snapshot['VENDOR'])
+            expected_vendors = ('roboparty-os', 'robo-os') if board == 'jetson' else ('roboparty-os',)
+            check('VENDOR', ' or '.join(expected_vendors), snapshot['VENDOR'],
+                  snapshot['VENDOR'] in expected_vendors)
             check('REVISION', snapshot['VERSION'], snapshot['REVISION'])
             variant = kernel_variant(uname().release)
             targets = [item.strip() for item in snapshot['KERNEL_TARGET'].split(',')]
